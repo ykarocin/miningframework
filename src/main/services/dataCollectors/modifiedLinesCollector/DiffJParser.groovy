@@ -15,7 +15,8 @@ class DiffJParser {
     private final String REMOVED_FLAG = "d";
 
     private final String FLAGS_REGEX = "(${ADDED_FLAG}|${CHANGED_FLAG}|${REMOVED_FLAG})"
-    private final Pattern METHOD_CHANGE_HEADER_REGEX = Pattern.compile("^.* code (added|changed|removed) in .*")
+    private final Pattern CODE_CHANGE_HEADER_REGEX = Pattern.compile("^.* code (added|changed|removed) in .*")
+    private final Pattern METHOD_CHANGE_HEADER_REGEX = Pattern.compile("^.* method (added|changed|removed): .*")
 
     public Map<String, int[]> parse (List<String> lines) {
         def result = new HashMap<String, int[]>();
@@ -79,12 +80,19 @@ class DiffJParser {
 
     private boolean isMethodChangeLine(String line) {
         Matcher matcher = METHOD_CHANGE_HEADER_REGEX.matcher(line);
+        Matcher matcher2 = CODE_CHANGE_HEADER_REGEX.matcher(line);
 
-        return matcher.find();
+        return matcher.find() || matcher2.find();
     }
 
     private String getMethodName(String headerLine) {
-        return headerLine.replaceFirst(/^.* code (added|changed|removed) in /, "");
+        Matcher matcher = METHOD_CHANGE_HEADER_REGEX.matcher(headerLine);
+
+        if (matcher.find()){
+            return headerLine.replaceFirst(/^.* method (added|changed|removed): /, "");
+        } else{
+            return headerLine.replaceFirst(/^.* code (added|changed|removed) in /, "");
+        }
     }
 
     private int[] getModifiedLinesRange(String headerLine) {
